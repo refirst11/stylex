@@ -192,7 +192,12 @@ function compute(styles: $ReadOnlyArray<mixed>): MergeResult {
     // `isDynamic`.
     let chunk = '';
     const shape = shapes.get(style);
-    if (shape) {
+    if (shape && cached) {
+      // The class names are already in the cached result
+      for (let i = 0; i < shape.length; i += 2) {
+        marks[shape[i]] = current;
+      }
+    } else if (shape) {
       for (let i = 0; i < shape.length; i += 2) {
         const value = shape[i + 1];
         if (mark(marks, shape[i], current) && value !== null) {
