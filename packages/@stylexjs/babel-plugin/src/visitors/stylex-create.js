@@ -292,6 +292,8 @@ export default function transformStyleXCreate(
     const resultAst = convertObjectToAST(compiledStyles);
 
     if (fns != null) {
+      const hoistedStyles = new Map<string, t.Expression>();
+
       resultAst.properties = resultAst.properties.map((prop) => {
         if (t.isObjectProperty(prop)) {
           const key =
@@ -352,7 +354,8 @@ export default function transformStyleXCreate(
               const conditionalProps: Array<t.ObjectProperty> = [];
 
               const guardedProps: Array<{
-                +prop: t.ObjectProperty,
+                +key: string,
+                +className: string,
                 +expr: t.Expression,
               }> = [];
 
@@ -453,10 +456,10 @@ export default function transformStyleXCreate(
                 if (isStatic) {
                   staticProps.push(t.objectProperty(objProp.key, joined));
                 } else if (classList.length === 1 && controllingExpr != null) {
-                  const guardExpr = controllingExpr;
                   guardedProps.push({
-                    prop: t.objectProperty(objProp.key, joined),
-                    expr: guardExpr,
+                    key: propKey,
+                    className: classList[0],
+                    expr: controllingExpr,
                   });
                 } else {
                   conditionalProps.push(t.objectProperty(objProp.key, joined));
@@ -480,22 +483,39 @@ export default function transformStyleXCreate(
                 conditionalObj = t.objectExpression(conditionalProps);
               }
 
-              const guardedObjs = guardedProps.map(({ prop, expr }) =>
-                t.logicalExpression(
-                  '&&',
-                  t.binaryExpression(
-                    '!==',
-                    t.cloneNode(expr),
-                    t.identifier('undefined'),
-                  ),
-                  t.objectExpression([
-                    prop,
-                    t.objectProperty(
-                      t.identifier('$$css'),
-                      t.cloneNode(cssTagValue),
+              // Hoist both outcomes, so that every call returns the same objects
+              // and `stylex.props` can cache them.
+              const guardedObjs = guardedProps.map(
+                ({ key, className, expr }) => {
+                  const hoistStyle = (value: string) => {
+                    const $$css = t.isStringLiteral(cssTagValue)
+                      ? cssTagValue.value
+                      : true;
+                    const id = JSON.stringify([key, value, $$css]);
+                    let hoisted = hoistedStyles.get(id);
+                    if (hoisted == null) {
+                      hoisted = hoistExpression(
+                        path,
+                        convertObjectToAST({ [key]: value, $$css }),
+                      );
+                      hoistedStyles.set(id, hoisted);
+                    }
+                    return t.cloneNode(hoisted);
+                  };
+                  return t.logicalExpression(
+                    '&&',
+                    t.binaryExpression(
+                      '!==',
+                      t.cloneNode(expr),
+                      t.identifier('undefined'),
                     ),
-                  ]),
-                ),
+                    t.conditionalExpression(
+                      t.binaryExpression('!=', expr, t.nullLiteral()),
+                      hoistStyle(className),
+                      hoistStyle(''),
+                    ),
+                  );
+                },
               );
 
               let finalFnValue: t.Expression = t.objectExpression(

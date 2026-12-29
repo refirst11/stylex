@@ -525,6 +525,14 @@ describe('@stylexjs/babel-plugin', () => {
           "import _inject from "@stylexjs/stylex/lib/stylex-inject";
           var _inject2 = _inject;
           import stylex from 'stylex';
+          const _temp = {
+            "opacity-kSiTet": "xb4nw82",
+            $$css: "npm-package:js/node_modules/npm-package/dist/components/Foo.react.js:7"
+          };
+          const _temp2 = {
+            "opacity-kSiTet": "",
+            $$css: "npm-package:js/node_modules/npm-package/dist/components/Foo.react.js:7"
+          };
           _inject2({
             ltr: ".x1e2nbdu{color:red}",
             priority: 3000
@@ -542,10 +550,7 @@ describe('@stylexjs/babel-plugin', () => {
               "color-kMwMTN": "x1e2nbdu",
               $$css: "npm-package:js/node_modules/npm-package/dist/components/Foo.react.js:4"
             },
-            opacity: opacity => [opacity !== undefined && {
-              "opacity-kSiTet": opacity != null ? "xb4nw82" : "",
-              $$css: "npm-package:js/node_modules/npm-package/dist/components/Foo.react.js:7"
-            }, {
+            opacity: opacity => [opacity !== undefined && (opacity != null ? _temp : _temp2), {
               "--x-opacity": opacity != null ? opacity : undefined
             }]
           };
@@ -830,6 +835,14 @@ describe('@stylexjs/babel-plugin', () => {
           "import _inject from "@stylexjs/stylex/lib/stylex-inject";
           var _inject2 = _inject;
           import stylex from 'stylex';
+          const _temp = {
+            kMwMTN: "x14rh7hd",
+            $$css: true
+          };
+          const _temp2 = {
+            kMwMTN: "",
+            $$css: true
+          };
           _inject2({
             ltr: ".x14rh7hd{color:var(--x-color)}",
             priority: 3000
@@ -839,10 +852,7 @@ describe('@stylexjs/babel-plugin', () => {
             priority: 0
           });
           const styles = {
-            color: c => [c !== undefined && {
-              kMwMTN: c != null ? "x14rh7hd" : "",
-              $$css: true
-            }, {
+            color: c => [c !== undefined && (c != null ? _temp : _temp2), {
               "--x-color": c != null ? c : undefined
             }]
           };
@@ -926,6 +936,14 @@ describe('@stylexjs/babel-plugin', () => {
           var _inject2 = _inject;
           import stylex from 'stylex';
           import css from '@stylexjs/atoms';
+          const _temp = {
+            kSiTet: "xb4nw82",
+            $$css: true
+          };
+          const _temp2 = {
+            kSiTet: "",
+            $$css: true
+          };
           _inject2({
             ltr: ".xb4nw82{opacity:var(--x-opacity)}",
             priority: 3000
@@ -935,10 +953,7 @@ describe('@stylexjs/babel-plugin', () => {
             priority: 0
           });
           const styles = {
-            opacity: o => [o !== undefined && {
-              kSiTet: o != null ? "xb4nw82" : "",
-              $$css: true
-            }, {
+            opacity: o => [o !== undefined && (o != null ? _temp : _temp2), {
               "--x-opacity": o != null ? o : undefined
             }]
           };
@@ -946,11 +961,11 @@ describe('@stylexjs/babel-plugin', () => {
             ltr: ".x78zum5{display:flex}",
             priority: 3000
           });
-          const _temp = {
+          const _temp3 = {
             k1xSpc: "x78zum5",
             $$css: true
           };
-          stylex.props(_temp, styles.opacity(0.5));"
+          stylex.props(_temp3, styles.opacity(0.5));"
         `);
       });
 
@@ -968,6 +983,14 @@ describe('@stylexjs/babel-plugin', () => {
           var _inject2 = _inject;
           import stylex from 'stylex';
           import css from '@stylexjs/atoms';
+          const _temp = {
+            kSiTet: "xb4nw82",
+            $$css: true
+          };
+          const _temp2 = {
+            kSiTet: "",
+            $$css: true
+          };
           _inject2({
             ltr: ".xb4nw82{opacity:var(--x-opacity)}",
             priority: 3000
@@ -977,10 +1000,7 @@ describe('@stylexjs/babel-plugin', () => {
             priority: 0
           });
           const styles = {
-            opacity: o => [o !== undefined && {
-              kSiTet: o != null ? "xb4nw82" : "",
-              $$css: true
-            }, {
+            opacity: o => [o !== undefined && (o != null ? _temp : _temp2), {
               "--x-opacity": o != null ? o : undefined
             }]
           };
@@ -992,7 +1012,7 @@ describe('@stylexjs/babel-plugin', () => {
             ltr: "@property --x-color { syntax: \\"*\\"; inherits: false;}",
             priority: 0
           });
-          const _temp = {
+          const _temp3 = {
             color: _v => [{
               "kMwMTN": _v != null ? "x14rh7hd" : _v,
               "$$css": true
@@ -1000,7 +1020,7 @@ describe('@stylexjs/babel-plugin', () => {
               "--x-color": _v != null ? _v : undefined
             }]
           };
-          stylex.props(_temp.color(color), styles.opacity(0.5));"
+          stylex.props(_temp3.color(color), styles.opacity(0.5));"
         `);
       });
 

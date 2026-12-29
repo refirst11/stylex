@@ -452,6 +452,7 @@ fn inline_unit(path: &[String]) -> &'static str {
 }
 
 /// The arrow a dynamic namespace compiles to. `hoist` names a hoisted constant for an object.
+/// Its second argument says whether equal objects of the same `create` share one constant.
 pub fn build_fn(
   ns: &Compiled,
   tag: &str,
@@ -462,7 +463,7 @@ pub fn build_fn(
   code: &str,
   comments: &[oxc_ast::Comment],
   legacy: bool,
-  hoist: &mut dyn FnMut(String) -> String,
+  hoist: &mut dyn FnMut(String, bool) -> String,
 ) -> String {
   // Babel's `t.cloneNode` copy (the guard) keeps its own comments, leading ones included.
   let text = |e: &Expression| {
@@ -552,9 +553,17 @@ pub fn build_fn(
     } else if classes.len() == 1
       && let Some(e) = controlling
     {
+      let mut style = |class: &str| {
+        hoist(
+          format!("{{\n{k}: {},\n$$css: {tag}\n}}", js_string(class)),
+          true,
+        )
+      };
+      let (on, off) = (style(classes[0]), style(""));
       guarded.push(format!(
-        "{} !== undefined && {{\n{k}: {joined},\n$$css: {tag}\n}}",
-        text(e)
+        "{} !== undefined && ({} != null ? {on} : {off})",
+        text(e),
+        original(e)
       ));
     } else {
       conditional_props.push(format!("{k}: {joined}"));
@@ -584,7 +593,10 @@ pub fn build_fn(
   let mut items: Vec<String> = vec![];
   if !static_props.is_empty() {
     static_props.push(format!("\"$$css\": {tag}"));
-    items.push(hoist(format!("{{\n{}\n}}", static_props.join(",\n"))));
+    items.push(hoist(
+      format!("{{\n{}\n}}", static_props.join(",\n")),
+      false,
+    ));
   }
   items.extend(guarded);
   if !conditional_props.is_empty() {

@@ -373,6 +373,7 @@ impl<'c> Cx<'c> {
     }
     let mut dyn_text = HashMap::default();
     let mut dyn_eval = HashMap::default();
+    let mut shared_consts: HashMap<String, String> = HashMap::default();
     // Babel walks namespaces in JS key order. Hoisted `_temp` names follow it.
     let mut ordered: Vec<_> = fns.iter().collect();
     ordered.sort_by_key(|(ns, _)| {
@@ -390,13 +391,13 @@ impl<'c> Cx<'c> {
         .get(ns)
         .map(|t| js_string(t))
         .unwrap_or_else(|| "true".into());
-      let mut hoisted: Vec<String> = vec![];
+      let mut hoisted: Vec<(String, bool)> = vec![];
       let text = {
         let code = self.code;
         let legacy = self.opts.css.style_resolution == StyleResolution::LegacyExpandShorthands;
-        let mut hoist = |obj: String| {
-          hoisted.push(obj);
-          format!("\u{0}{}", hoisted.len() - 1)
+        let mut hoist = |obj: String, shared: bool| {
+          hoisted.push((obj, shared));
+          format!("\u{0}{}\u{0}", hoisted.len() - 1)
         };
         dynamic::build_fn(
           comp,
@@ -413,12 +414,18 @@ impl<'c> Cx<'c> {
       };
       let mut text = text;
       let mut eval_text = text.clone();
-      for (i, obj) in hoisted.into_iter().enumerate() {
+      for (i, (obj, shared)) in hoisted.into_iter().enumerate() {
         // Babel hoists before registering this create's rules, so the constant goes before them.
-        let name = self.hoist_const(scope, stmt_start, "temp", &obj);
-        let mark = format!("\u{0}{i}");
+        let name = match shared_consts.get(&obj) {
+          Some(name) if shared => name.clone(),
+          _ => self.hoist_const(scope, stmt_start, "temp", &obj),
+        };
+        let mark = format!("\u{0}{i}\u{0}");
         text = text.replace(&mark, &name);
         eval_text = eval_text.replace(&mark, &obj);
+        if shared {
+          shared_consts.insert(obj, name);
+        }
       }
       dyn_text.insert(ns.clone(), text);
       dyn_eval.insert(ns.clone(), eval_text);
