@@ -778,6 +778,41 @@ describe('@stylexjs/babel-plugin', () => {
         `);
       });
 
+      test('dynamic style called with constants', () => {
+        const compile = (style) =>
+          transform(`
+            import stylex from 'stylex';
+            const styles = stylex.create({ tint: (c) => (${style}) });
+            const COLORS = { a: '#fff' };
+            export function F() {
+              const tint = styles.tint(COLORS.a);
+              return stylex.props(tint);
+            }
+          `).split('export function F')[1];
+        expect(compile('{ fill: c }')).toMatchInlineSnapshot(`
+          "() {
+            const tint = styles.tint(COLORS.a);
+            return {
+              className: "x19zyb68",
+              style: {
+                "--x-fill": "#fff"
+              }
+            };
+          }"
+        `);
+        expect(compile('{ fill: c, color: "red" }')).toMatchInlineSnapshot(`
+          "() {
+            const tint = styles.tint(COLORS.a);
+            return {
+              className: "x1e2nbdu x19zyb68",
+              style: {
+                "--x-fill": "#fff"
+              }
+            };
+          }"
+        `);
+      });
+
       test('dynamic style', () => {
         const inline = transform(`
           import stylex from 'stylex';

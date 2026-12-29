@@ -72,13 +72,12 @@ pub struct Scope<'p, 'a> {
   pub code: &'a str,
 }
 
-/// What Babel's evaluator does when it calls a compiled dynamic style arrow.
+/// A compiled dynamic style arrow, for a call Babel's evaluator runs.
 #[derive(Clone, Debug)]
-pub enum DynCall {
-  /// It throws (a hoisted `_temp` it has no binding for, the unit wrapper call).
-  Throw(&'static str),
-  /// It runs the arrow text, whose free names are the file's at the `create()` call offset.
-  Run(String, u32),
+pub struct DynCall {
+  pub text: String,
+  /// The `create()` call offset. The text's free names are the file's there.
+  pub at: u32,
 }
 
 /// Why evaluation stopped: Babel's `deoptReason` and the span of its `deoptPath`.
@@ -1706,10 +1705,7 @@ impl<'s, 'p, 'a> Eval<'s, 'p, 'a> {
       let Some(args) = self.eval_args(&c.arguments)? else {
         return Ok(None);
       };
-      return match call {
-        DynCall::Throw(msg) => Err(builtins::thrown(msg.to_string())),
-        DynCall::Run(text, at) => run_compiled_arrow(&text, at, args, self),
-      };
+      return run_compiled_arrow(&call.text, call.at, args, self);
     }
     // What Babel's `func` and `context` end up as.
     enum Func {
