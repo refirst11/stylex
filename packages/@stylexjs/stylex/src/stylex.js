@@ -62,7 +62,7 @@ export type {
   PositionTry,
 };
 
-import { merge } from './merge';
+import { styleq } from 'styleq';
 
 const errorForFn = (name: string) =>
   new Error(
@@ -150,7 +150,7 @@ export function props(
   'data-style-src'?: string,
   style?: Readonly<{ [key: string]: string | number }>,
 }> {
-  const [className, style, dataStyleSrc] = merge(styles);
+  const [className, style, dataStyleSrc] = styleq(styles);
   const result: {
     className?: string,
     'data-style-src'?: string,
@@ -384,7 +384,7 @@ export const legacyMerge: IStyleX = /*@__PURE__*/ (function () {
   function _legacyMerge(
     ...styles: ReadonlyArray<StyleXArray<?CompiledStyles | boolean>>
   ): string {
-    const [className] = merge(styles);
+    const [className] = styleq(styles);
     return className;
   }
 

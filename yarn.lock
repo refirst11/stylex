@@ -17251,10 +17251,10 @@ styled-jsx@5.1.6:
   dependencies:
     client-only "0.0.1"
 
-styleq@0.2.1:
-  version "0.2.1"
-  resolved "https://registry.npmjs.org/styleq/-/styleq-0.2.1.tgz"
-  integrity sha512-L0TR0NQb+X4/ktDEKmjWyp27gla+LUYi/by5k5SjKXf6/pvZP7wbwEB5J+tqxdFVPgzbsuz+d4RTScO/QZquBw==
+styleq@0.2.3:
+  version "0.2.3"
+  resolved "https://registry.npmjs.org/styleq/-/styleq-0.2.3.tgz"
+  integrity sha512-m2oPClOG0WYPEuVa6lppopSN36OSSR9rVEEtIDjDa8crghVg5gsEAIrqN1o1NI6nTw4wj5NjvC61gjE1OZH8pQ==
 
 supports-color@^10.0.0:
   version "10.2.2"
