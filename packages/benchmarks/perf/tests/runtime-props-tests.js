@@ -104,6 +104,78 @@ function runSuite(options) {
       );
     });
 
+    test('dynamic styles, with :hover', () => {
+      i++;
+      stylex.props(styles.root, dynamic.hover(i & 1 ? 'red' : 'green'));
+    });
+
+    test('dynamic styles, with an occasional null value', () => {
+      i++;
+      stylex.props(
+        styles.root,
+        dynamic.states('red', i % 10 === 0 ? null : 'green', 'blue'),
+      );
+    });
+
+    test('dynamic styles, with four values and an occasional null', () => {
+      i++;
+      stylex.props(
+        styles.root,
+        dynamic.allStates(
+          'red',
+          i % 10 === 0 ? null : 'green',
+          'blue',
+          'black',
+        ),
+      );
+    });
+
+    test('dynamic styles, with five values and an occasional null', () => {
+      i++;
+      stylex.props(
+        styles.root,
+        dynamic.fiveStates(
+          'red',
+          i % 10 === 0 ? null : 'green',
+          'blue',
+          'black',
+          'gray',
+        ),
+      );
+    });
+
+    test('dynamic styles, with six values and an occasional null', () => {
+      i++;
+      stylex.props(
+        styles.root,
+        dynamic.sixStates(
+          'red',
+          i % 10 === 0 ? null : 'green',
+          'blue',
+          'black',
+          'gray',
+          'pink',
+        ),
+      );
+    });
+
+    test('dynamic styles, with eight values and an occasional null', () => {
+      i++;
+      stylex.props(
+        styles.root,
+        dynamic.eightStates(
+          'red',
+          i % 10 === 0 ? null : 'green',
+          'blue',
+          'black',
+          'gray',
+          'pink',
+          'gold',
+          'navy',
+        ),
+      );
+    });
+
     suite.run();
   }
 }

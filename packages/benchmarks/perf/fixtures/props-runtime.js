@@ -67,4 +67,47 @@ export const styles = stylex.create({
 export const dynamic = stylex.create({
   size: (width, height) => ({ width, height }),
   spacing: (padding) => ({ padding }),
+  hover: (color) => ({ color: { default: color, ':hover': 'blue' } }),
+  states: (color, hover, focus) => ({
+    color: { default: color, ':hover': hover, ':focus': focus },
+  }),
+  allStates: (color, hover, focus, active) => ({
+    color: {
+      default: color,
+      ':hover': hover,
+      ':focus': focus,
+      ':active': active,
+    },
+  }),
+  fiveStates: (a, b, c, d, e) => ({
+    color: {
+      default: a,
+      ':hover': b,
+      ':focus': c,
+      ':active': d,
+      ':visited': e,
+    },
+  }),
+  sixStates: (a, b, c, d, e, f) => ({
+    color: {
+      default: a,
+      ':hover': b,
+      ':focus': c,
+      ':active': d,
+      ':visited': e,
+      ':checked': f,
+    },
+  }),
+  eightStates: (a, b, c, d, e, f, g, h) => ({
+    color: {
+      default: a,
+      ':hover': b,
+      ':focus': c,
+      ':active': d,
+      ':visited': e,
+      ':checked': f,
+      ':disabled': g,
+      ':focus-visible': h,
+    },
+  }),
 });
