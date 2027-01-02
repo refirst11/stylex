@@ -14,14 +14,7 @@
 
 const path = require('path');
 const { createHash } = require('crypto');
-const {
-  DYNAMIC_STYLES,
-  STATIC_STYLES,
-  createRandom,
-  dynamicProperties,
-  isColor,
-  randomColor,
-} = require('./replay-styles');
+const { APPS, call, createCalls } = require('./replay-styles');
 
 const [bundle, mode, name, resolution] = process.argv.slice(2);
 const {
@@ -39,14 +32,6 @@ const INSTANCES = {
   'multifile-shop': 400,
   'product-grid': 400,
   tabs: 150,
-};
-
-// Calls recorded in two apps by henryqdineen:
-// 1, 2 and 3+ compiled styles, no styles, a dynamic style last, a dynamic style
-// with static ones after it
-const APPS = {
-  'app 1': [39849, 16856, 35222, 16113, 1554, 625],
-  'app 2': [18473, 8329, 8162, 4043, 8499, 3594],
 };
 
 const now = () => Number(process.hrtime.bigint()) / 1e6;
@@ -80,65 +65,6 @@ function warm(fn) {
   return median(times);
 }
 
-function createCalls(styles, mix) {
-  const random = createRandom(3);
-  const properties = dynamicProperties();
-  const pick = () =>
-    styles[`s${Math.min(random(STATIC_STYLES), random(STATIC_STYLES))}`];
-  const falsy = [false, undefined, null];
-
-  const createSite = (kind) => {
-    const count = [1, 2, 3 + random(3), 0, 1 + random(3), 1 + random(2)][kind];
-    const fixed = Array.from({ length: count }, pick);
-    const holes = kind === 3 ? 1 + random(3) : random(3);
-    const dynamic = random(DYNAMIC_STYLES);
-    const after = kind === 5 ? Array.from({ length: 1 + random(2) }, pick) : [];
-    const nested = random(8) === 0;
-    return () => {
-      let args = fixed.slice();
-      for (let i = 0; i < holes; i++) {
-        args.splice(random(args.length + 1), 0, falsy[random(3)]);
-      }
-      if (nested && args.length > 1) {
-        args = [args[0], args.slice(1)];
-      }
-      if (kind < 4) {
-        return { args };
-      }
-      const values = properties[dynamic].map((property) => {
-        if (random(20) === 0) {
-          return null;
-        }
-        return isColor(property) ? randomColor(random) : `${random(500)}px`;
-      });
-      return { args, after, values, dynamic: styles[`d${dynamic}`] };
-    };
-  };
-
-  const calls = [];
-  mix.forEach((count, kind) => {
-    const sites = Array.from(
-      { length: Math.max(8, Math.round(count / 240)) },
-      () => Array.from({ length: 8 }, createSite(kind)),
-    );
-    for (let i = 0; i < count; i++) {
-      const site = Math.min(random(sites.length), random(sites.length));
-      calls.push(sites[site][random(8)]);
-    }
-  });
-  for (let i = calls.length - 1; i > 0; i--) {
-    const j = random(i + 1);
-    [calls[i], calls[j]] = [calls[j], calls[i]];
-  }
-  return calls;
-}
-
-function call({ args, after, values, dynamic }) {
-  return dynamic == null
-    ? props(...args)
-    : props(...args, dynamic(values[0], values[1], values[2]), ...after);
-}
-
 const used = () => {
   global.gc();
   global.gc();
@@ -150,7 +76,7 @@ if (mode === 'replay') {
   const calls = createCalls(replay[resolution], APPS[name]);
   const pass = () => {
     for (let i = 0; i < calls.length; i++) {
-      call(calls[i]);
+      call(props, calls[i]);
     }
   };
   const before = used();
@@ -164,7 +90,7 @@ if (mode === 'replay') {
   results.growth = used() - after;
   const hash = createHash('sha1');
   for (const item of calls) {
-    const { className = '', style = {} } = call(item);
+    const { className = '', style = {} } = call(props, item);
     const entries = Object.entries(style).filter(([, v]) => v != null);
     hash.update(JSON.stringify([normalize(className), entries.sort()]));
   }

@@ -183,3 +183,63 @@ jobs:
         for id in $old; do
           gh api -X DELETE "repos/${{ github.repository }}/issues/comments/$id"
         done
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 50
+    - uses: actions/setup-node@v7
+      with:
+        node-version: '22.x'
+        cache: 'yarn'
+        cache-dependency-path: yarn.lock
+    - run: corepack prepare yarn@1.22.22 --activate
+    - name: 'Install the release'
+      run: npm install --prefix "$RUNNER_TEMP/release" --ignore-scripts --no-audit --no-fund @stylexjs/stylex@0.19.2 @stylexjs/babel-plugin@0.19.2
+    - name: 'Install the browsers'
+      run: |
+        npm install --prefix "$RUNNER_TEMP/browsers" --no-audit --no-fund playwright@1.65.1
+        cd "$RUNNER_TEMP/browsers"
+        npx playwright install --with-deps chromium firefox webkit
+    - name: 'Bundle base'
+      run: |
+        git checkout -f ${{ github.event.pull_request.base.sha }}
+        git clean -fdx
+        mkdir "$RUNNER_TEMP/benchmarks"
+        cp -R packages/benchmarks/{browser,perf,render} "$RUNNER_TEMP/benchmarks"
+        yarn install --frozen-lockfile --silent
+        release="$RUNNER_TEMP/release/node_modules/@stylexjs"
+        node "$RUNNER_TEMP/benchmarks/browser/bundle.js" "$RUNNER_TEMP/release.cjs" . "$release/babel-plugin" "$release/stylex"
+        node "$RUNNER_TEMP/benchmarks/browser/bundle.js" "$RUNNER_TEMP/base.cjs" . packages/@stylexjs/babel-plugin packages/@stylexjs/stylex
+    - name: 'Bundle patch'
+      run: |
+        git checkout -f ${{ github.event.pull_request.head.sha }}
+        git clean -fdx
+        yarn install --frozen-lockfile --silent
+        release="$RUNNER_TEMP/release/node_modules/@stylexjs"
+        node "$RUNNER_TEMP/benchmarks/browser/bundle.js" "$RUNNER_TEMP/patch.cjs" . packages/@stylexjs/babel-plugin packages/@stylexjs/stylex
+    - name: 'Compare'
+      run: |
+        cd "$RUNNER_TEMP"
+        node benchmarks/browser/run.js browsers release.cjs base.cjs patch.cjs | tee "$GITHUB_WORKSPACE/markdown"
+    - name: 'Post comment'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        MARKER: '<!-- workflow-benchmarks-browser-data -->'
+      run: |
+        {
+          echo "$MARKER"
+          echo "### workflow: benchmarks/browser"
+          echo "stylex.props in Chromium, Firefox and WebKit. Smaller is better."
+          echo "Commit ${{ github.event.pull_request.head.sha }}, [run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})"
+          echo
+          cat markdown
+        } > comment.md
+        comments="repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments"
+        old=$(gh api --paginate "$comments" --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\"))) | .id")
+        gh api "$comments" -F body=@comment.md --silent
+        for id in $old; do
+          gh api -X DELETE "repos/${{ github.repository }}/issues/comments/$id"
+        done

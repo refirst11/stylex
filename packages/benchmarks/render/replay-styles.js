@@ -72,12 +72,71 @@ export const styles = stylex.create({
 });`;
 }
 
-module.exports = {
-  STATIC_STYLES,
-  DYNAMIC_STYLES,
-  createRandom,
-  dynamicProperties,
-  isColor,
-  randomColor,
-  replaySource,
+// Calls recorded in two apps by henryqdineen:
+// 1, 2 and 3+ compiled styles, no styles, a dynamic style last, a dynamic style
+// with static ones after it
+const APPS = {
+  'app 1': [39849, 16856, 35222, 16113, 1554, 625],
+  'app 2': [18473, 8329, 8162, 4043, 8499, 3594],
 };
+
+function createCalls(styles, mix) {
+  const random = createRandom(3);
+  const properties = dynamicProperties();
+  const pick = () =>
+    styles[`s${Math.min(random(STATIC_STYLES), random(STATIC_STYLES))}`];
+  const falsy = [false, undefined, null];
+
+  const createSite = (kind) => {
+    const count = [1, 2, 3 + random(3), 0, 1 + random(3), 1 + random(2)][kind];
+    const fixed = Array.from({ length: count }, pick);
+    const holes = kind === 3 ? 1 + random(3) : random(3);
+    const dynamic = random(DYNAMIC_STYLES);
+    const after = kind === 5 ? Array.from({ length: 1 + random(2) }, pick) : [];
+    const nested = random(8) === 0;
+    return () => {
+      let args = fixed.slice();
+      for (let i = 0; i < holes; i++) {
+        args.splice(random(args.length + 1), 0, falsy[random(3)]);
+      }
+      if (nested && args.length > 1) {
+        args = [args[0], args.slice(1)];
+      }
+      if (kind < 4) {
+        return { args };
+      }
+      const values = properties[dynamic].map((property) => {
+        if (random(20) === 0) {
+          return null;
+        }
+        return isColor(property) ? randomColor(random) : `${random(500)}px`;
+      });
+      return { args, after, values, dynamic: styles[`d${dynamic}`] };
+    };
+  };
+
+  const calls = [];
+  mix.forEach((count, kind) => {
+    const sites = Array.from(
+      { length: Math.max(8, Math.round(count / 240)) },
+      () => Array.from({ length: 8 }, createSite(kind)),
+    );
+    for (let i = 0; i < count; i++) {
+      const site = Math.min(random(sites.length), random(sites.length));
+      calls.push(sites[site][random(8)]);
+    }
+  });
+  for (let i = calls.length - 1; i > 0; i--) {
+    const j = random(i + 1);
+    [calls[i], calls[j]] = [calls[j], calls[i]];
+  }
+  return calls;
+}
+
+function call(props, { args, after, values, dynamic }) {
+  return dynamic == null
+    ? props(...args)
+    : props(...args, dynamic(values[0], values[1], values[2]), ...after);
+}
+
+module.exports = { APPS, call, createCalls, replaySource };
