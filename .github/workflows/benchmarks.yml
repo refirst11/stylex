@@ -49,17 +49,24 @@ jobs:
         cat markdown >> $GITHUB_OUTPUT
         echo "EOF" >> $GITHUB_OUTPUT
     - name: 'Post comment'
-      uses: edumserrano/find-create-or-update-comment@v3
-      with:
-        issue-number: ${{ github.event.pull_request.number }}
-        body-includes: '<!-- workflow-benchmarks-perf-data -->'
-        comment-author: 'github-actions[bot]'
-        body: |
-          <!-- workflow-benchmarks-perf-data -->
-          ### workflow: benchmarks/perf
-          Comparison of performance test results, measured in operations per second. Larger is better.
-          ${{ steps.collect.outputs.table }}
-        edit-mode: replace
+      env:
+        GH_TOKEN: ${{ github.token }}
+        MARKER: '<!-- workflow-benchmarks-perf-data -->'
+      run: |
+        {
+          echo "$MARKER"
+          echo "### workflow: benchmarks/perf"
+          echo "Comparison of performance test results, measured in operations per second. Larger is better."
+          echo "Commit ${{ github.event.pull_request.head.sha }}, [run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})"
+          echo
+          cat markdown
+        } > comment.md
+        comments="repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments"
+        old=$(gh api --paginate "$comments" --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\"))) | .id")
+        gh api "$comments" -F body=@comment.md --silent
+        for id in $old; do
+          gh api -X DELETE "repos/${{ github.repository }}/issues/comments/$id"
+        done
 
   size:
     runs-on: ubuntu-latest
@@ -103,14 +110,76 @@ jobs:
         cat markdown >> $GITHUB_OUTPUT
         echo "EOF" >> $GITHUB_OUTPUT
     - name: 'Post comment'
-      uses: edumserrano/find-create-or-update-comment@v3
+      env:
+        GH_TOKEN: ${{ github.token }}
+        MARKER: '<!-- workflow-benchmarks-size-data -->'
+      run: |
+        {
+          echo "$MARKER"
+          echo "### workflow: benchmarks/size"
+          echo "Comparison of minified (terser) and compressed (brotli) size results, measured in bytes. Smaller is better."
+          echo "Commit ${{ github.event.pull_request.head.sha }}, [run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})"
+          echo
+          cat markdown
+        } > comment.md
+        comments="repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments"
+        old=$(gh api --paginate "$comments" --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\"))) | .id")
+        gh api "$comments" -F body=@comment.md --silent
+        for id in $old; do
+          gh api -X DELETE "repos/${{ github.repository }}/issues/comments/$id"
+        done
+
+  render:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
       with:
-        issue-number: ${{ github.event.pull_request.number }}
-        body-includes: '<!-- workflow-benchmarks-size-data -->'
-        comment-author: 'github-actions[bot]'
-        body: |
-          <!-- workflow-benchmarks-size-data -->
-          ### workflow: benchmarks/size
-          Comparison of minified (terser) and compressed (brotli) size results, measured in bytes. Smaller is better.
-          ${{ steps.collect.outputs.table }}
-        edit-mode: replace
+        fetch-depth: 50
+    - uses: actions/setup-node@v7
+      with:
+        node-version: '22.x'
+        cache: 'yarn'
+        cache-dependency-path: yarn.lock
+    - run: corepack prepare yarn@1.22.22 --activate
+    - name: 'Install the release'
+      run: npm install --prefix "$RUNNER_TEMP/release" --ignore-scripts --no-audit --no-fund @stylexjs/stylex@0.19.2 @stylexjs/babel-plugin@0.19.2
+    - name: 'Bundle base'
+      run: |
+        git checkout -f ${{ github.event.pull_request.base.sha }}
+        git clean -fdx
+        cp -R packages/benchmarks/render "$RUNNER_TEMP/render"
+        yarn install --frozen-lockfile --silent
+        release="$RUNNER_TEMP/release/node_modules/@stylexjs"
+        node "$RUNNER_TEMP/render/bundle.js" "$RUNNER_TEMP/release.cjs" . "$release/babel-plugin" "$release/stylex"
+        node "$RUNNER_TEMP/render/bundle.js" "$RUNNER_TEMP/base.cjs" . packages/@stylexjs/babel-plugin packages/@stylexjs/stylex
+    - name: 'Bundle patch'
+      run: |
+        git checkout -f ${{ github.event.pull_request.head.sha }}
+        git clean -fdx
+        yarn install --frozen-lockfile --silent
+        release="$RUNNER_TEMP/release/node_modules/@stylexjs"
+        node "$RUNNER_TEMP/render/bundle.js" "$RUNNER_TEMP/patch.cjs" . packages/@stylexjs/babel-plugin packages/@stylexjs/stylex
+        node "$RUNNER_TEMP/render/bundle.js" "$RUNNER_TEMP/mixed.cjs" . "$release/babel-plugin" packages/@stylexjs/stylex
+    - name: 'Compare'
+      run: |
+        cd "$RUNNER_TEMP"
+        node render/run.js release.cjs base.cjs patch.cjs mixed.cjs | tee "$GITHUB_WORKSPACE/markdown"
+    - name: 'Post comment'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        MARKER: '<!-- workflow-benchmarks-render-data -->'
+      run: |
+        {
+          echo "$MARKER"
+          echo "### workflow: benchmarks/render"
+          echo "Server rendering and a replay of stylex.props calls. Smaller is better."
+          echo "Commit ${{ github.event.pull_request.head.sha }}, [run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})"
+          echo
+          cat markdown
+        } > comment.md
+        comments="repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments"
+        old=$(gh api --paginate "$comments" --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\"))) | .id")
+        gh api "$comments" -F body=@comment.md --silent
+        for id in $old; do
+          gh api -X DELETE "repos/${{ github.repository }}/issues/comments/$id"
+        done
